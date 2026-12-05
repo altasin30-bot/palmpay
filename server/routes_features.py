@@ -34,7 +34,7 @@ def settings_save():
                 if isinstance(v,bool) or int(v)!=float(v) or not 0<=int(v)<=1000000000: raise ValueError('Limits must be non-negative whole poisha')
                 v=str(int(v))
             elif k=='scanner_mode':
-                if v not in ('demo','real'): raise ValueError('Invalid scanner mode')
+                if v not in ('demo','image','real'): raise ValueError('Invalid scanner mode')
             else:
                 if not 0.5<=float(v)<=1: raise ValueError('Cutoff must be from 0.5 to 1')
                 v=str(float(v))

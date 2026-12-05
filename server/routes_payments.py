@@ -1,5 +1,6 @@
 from core import *
 from scanner import get_scanner, ScannerUnavailable, similarity
+from palm_model import image_b64_to_vector, BadImage
 
 # ============================================================
 # PAYMENTS (atomic + idempotent)
@@ -46,7 +47,7 @@ def payments_process():
     try: customer_id=int(data.get("customer_id"))
     except (TypeError,ValueError): return jsonify({"error":"Select a demo customer"}),400
     mode=data.get("mode")
-    if mode not in ("success","unrecognized","poor_lighting","pin_fallback"): return jsonify({"error":"Invalid demo scan mode"}),400
+    if mode not in ("success","unrecognized","poor_lighting","pin_fallback","image_scan"): return jsonify({"error":"Invalid demo scan mode"}),400
     try:
         db.execute("BEGIN IMMEDIATE"); expire_requests(db)
         old=db.execute("SELECT * FROM payment_requests WHERE idem=?",(idem,)).fetchone()
@@ -67,8 +68,13 @@ def payments_process():
         else:
             templates=db.execute("SELECT user_id,template FROM palm_templates WHERE status='active'").fetchall()
             try:
-                vector,quality=get_scanner(setting(db,"scanner_mode")).capture(mode,decrypt_template(customer["template"]))
+                if mode=='image_scan':
+                    if setting(db,"scanner_mode")!='image': raise ScannerUnavailable('Image scan mode is not enabled')
+                    vector=image_b64_to_vector(data.get("image_b64")); quality='ok'
+                else:
+                    vector,quality=get_scanner(setting(db,"scanner_mode")).capture(mode,decrypt_template(customer["template"]))
             except ScannerUnavailable as exc: db.rollback(); return jsonify({"error":str(exc)}),503
+            except BadImage as exc: db.rollback(); return jsonify({"error":str(exc)}),400
             scores=sorted([(similarity(vector,decrypt_template(t["template"])),t["user_id"]) for t in templates],reverse=True) if vector else []
             score=scores[0][0] if scores else 0.0
             runner=scores[1][0] if len(scores)>1 else -1.0

@@ -1,4 +1,5 @@
 from core import *
+from palm_model import image_bytes_to_vector, BadImage, EMB_DIM
 
 # ============================================================
 # PALM VEIN ROUTES
@@ -60,3 +61,15 @@ def palm_verify():
     return jsonify({"error":"Standalone verification is disabled in this demo; use the payment terminal."}), 410
 
 
+@app.post("/api/palm/embed")
+@auth_required(roles=["customer", "merchant"])
+def palm_embed():
+    """Upload one palm image (form field 'image'). Returns its 128-number vector."""
+    file = request.files.get("image")
+    if file is None:
+        return jsonify({"error": "Send an image file in the form field 'image'"}), 400
+    try:
+        vector = image_bytes_to_vector(file.read())
+    except BadImage as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"vector": vector, "dim": EMB_DIM})
