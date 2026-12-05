@@ -19,6 +19,27 @@ export default function EnrollPalm() {
   const [error, setError]   = useState("");
   const [done, setDone]     = useState(null);
   const [consent,setConsent]=useState(false);
+  const [imageFiles, setImageFiles] = useState([]);
+
+  // Image mode: 3 palm images -> 3 vectors (server) -> enroll averages them.
+  async function enrollWithImages() {
+    setError(""); setDone(null);
+    if (imageFiles.length !== 3) { setError("Choose exactly 3 palm images."); return; }
+    setBusy(true);
+    try {
+      const samples = [];
+      for (const file of imageFiles) {
+        const out = await api.palmEmbed(file);
+        samples.push(out.vector);
+      }
+      const res = await api.palmEnroll({ samples });
+      setDone(res);
+    } catch (err) {
+      setError(err.message || "Enrollment failed");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function runScan() {
     setError(""); setDone(null); setStep(1);
@@ -99,6 +120,16 @@ export default function EnrollPalm() {
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Fingerprint className="w-4 h-4" />}
           {busy ? "Saving…" : step > 0 ? "Scanning…" : "Start Enrollment"}
         </button>
+        <div className="mt-6 pt-6 border-t border-slate-200 text-left">
+          <h4 className="font-semibold text-slate-800 mb-1">Enroll with palm images (image mode)</h4>
+          <p className="text-xs text-slate-500 mb-3">Choose 3 images of the same palm. The server turns each image into 128 numbers and averages them.</p>
+          <input type="file" accept="image/*" multiple className="block text-sm mb-3"
+                 onChange={e => setImageFiles(Array.from(e.target.files || []))} />
+          <button disabled={!consent || busy || imageFiles.length !== 3} onClick={enrollWithImages}
+                  className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
+            Enroll with 3 images
+          </button>
+        </div>
         <button className="block mx-auto mt-4 text-sm text-rose-700 underline" onClick={async()=>{if(window.confirm("Delete all simulated templates for your account?")){try{await api.palmDelete();setDone(null);alert("Simulated templates deleted.")}catch(e){setError(e.message)}}}}>Delete my simulated templates</button>
       </div>
 

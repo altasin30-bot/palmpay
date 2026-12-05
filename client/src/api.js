@@ -42,10 +42,25 @@ export const api = {
   setVerification: enabled => request("PUT", "/api/customer/verification", {enabled}),
 
   // PALM
-  palmEnroll: ()              => request("POST", "/api/palm/enroll"),
+  palmEnroll: (payload)       => request("POST", "/api/palm/enroll", payload),
   palmDelete: () => request("DELETE", "/api/palm/enroll"),
   palmScan:   ()              => request("POST", "/api/palm/scan"),
   palmVerify: (payload)       => request("POST", "/api/palm/verify", payload),
+  // Upload one palm image (multipart). Returns { vector: [128 numbers], dim: 128 }.
+  palmEmbed: async (file) => {
+    const form = new FormData();
+    form.append("image", file);
+    const res = await fetch("/api/palm/embed", { method: "POST", credentials: "same-origin", body: form });
+    let data = null;
+    try { data = await res.json(); } catch { /* ignore */ }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || `Request failed (${res.status})`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  },
 
   // WALLET
   walletBalance: ()           => request("GET",  "/api/wallet/balance"),
