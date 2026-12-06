@@ -36,7 +36,7 @@ def settings_save():
             elif k=='scanner_mode':
                 if v not in ('demo','image','real'): raise ValueError('Invalid scanner mode')
             else:
-                if not 0.5<=float(v)<=1: raise ValueError('Cutoff must be from 0.5 to 1')
+                if not 0.1<=float(v)<=1: raise ValueError('Cutoff must be from 0.1 to 1')
                 v=str(float(v))
             changes[k]=v
     except (ValueError,TypeError,OverflowError): return jsonify({'error':'Invalid setting value'}),400

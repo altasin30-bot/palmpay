@@ -3,6 +3,7 @@ import os
 from flask import send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 from core import *
+import palm_model
 import routes_auth, routes_palm, routes_wallet, routes_history, routes_bills, routes_payments, routes_admin, routes_features
 
 # Behind Render's HTTPS proxy: trust X-Forwarded-* headers so cookies get the Secure flag.
@@ -13,7 +14,7 @@ DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 
 @app.get("/api/health")
 def health():
-    return jsonify({"status":"ok","service":"PalmPay demo"})
+    return jsonify({"status":"ok","service":"PalmPay demo","palm_model":palm_model.model_name()})
 
 # Serve the React app from the same server, so one link opens the whole software.
 @app.get("/", defaults={"path": ""})

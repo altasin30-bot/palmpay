@@ -15,3 +15,7 @@ gunicorn>=22,<24
 # Palm image to vector (baseline model)
 Pillow>=10.0,<14
 numpy>=1.26,<3
+
+# Trained palm model (ONNX) runtime and image preprocessing
+onnxruntime>=1.19,<2
+opencv-python-headless>=4.10,<6

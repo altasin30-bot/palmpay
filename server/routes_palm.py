@@ -1,5 +1,5 @@
 from core import *
-from palm_model import image_bytes_to_vector, BadImage, EMB_DIM
+from palm_model import image_bytes_to_vector, BadImage, EMB_DIM, model_name
 
 # ============================================================
 # PALM VEIN ROUTES
@@ -72,4 +72,4 @@ def palm_embed():
         vector = image_bytes_to_vector(file.read())
     except BadImage as exc:
         return jsonify({"error": str(exc)}), 400
-    return jsonify({"vector": vector, "dim": EMB_DIM})
+    return jsonify({"vector": vector, "dim": EMB_DIM, "model": model_name()})
