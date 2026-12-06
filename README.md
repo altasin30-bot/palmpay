@@ -138,3 +138,36 @@ The Flask server also serves the built React app, so one URL opens the whole sof
 - Free hosting sleeps when idle (first load can take about a minute) and resets the database on restart; demo accounts and devices are re-created automatically.
 - The Demo Devices map needs an internet connection for map tiles.
 - Local run is unchanged: `start-demo.bat`.
+## Palm recognition model (ML)
+
+PalmPay can read a palm image and match it with a trained model instead of the simple baseline.
+
+- Model: ResNet18 with a 128-number output, trained with CosFace loss
+- Training code and results: https://github.com/altasin30-bot/palmpay-ml
+- Data: Tongji Contactless Palmprint Dataset (palmprint images, not palm vein). The images are not included here.
+- Test result (open-set, enroll with session 1, test with session 2): EER 6.00%
+- The model file `palm_embed.onnx` is stored in the GitHub Release `model-v1`. The Render build downloads it with `build.sh`.
+
+### Check that the model is loaded
+
+Open `/api/health`. It shows `"palm_model":"onnx"` when the model is loaded, or `"palm_model":"baseline"` when it is not.
+
+### Try the image scanner
+
+1. Admin > Settings: set Scanner mode to "Image upload" and Minimum match score to about 0.30.
+2. Customer > Enroll Palm: upload 3 images of the same palm.
+3. Merchant > Payment Terminal: upload another image of the same palm. The payment succeeds. An image of a different palm is rejected.
+
+With the Tongji ROI images, 10 images in a row belong to one palm (images 00001 to 00010 are palm A). For example, enroll with `00001`, `00002`, `00003` from session 1, then pay with `00004` from session 2.
+
+### Optional settings (environment variables)
+
+- `PALMPAY_SCANNER_MODE`: `demo`, `image` or `real`. Used when the database is created.
+- `PALMPAY_MATCH_CUTOFF`: a number from 0.1 to 1, for example `0.30`. Used when the database is created.
+- `PALM_MODEL_URL`: download link of the model file (used by `build.sh`).
+
+### Limits
+
+- There is no palm scanner yet. An uploaded image acts as the scanner input.
+- The model was trained on palmprint images from one public dataset, so it is a research demo and not ready for real payments.
+- The demo database is reset when the free server restarts, so palms must be enrolled again.
