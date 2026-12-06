@@ -73,5 +73,21 @@ class CutoffRangeTests(unittest.TestCase):
         self.assertIn(self.c.get("/api/health").json["palm_model"], ("baseline", "onnx"))
 
 
+
+class EnvDefaultsTests(unittest.TestCase):
+    def test_defaults_from_environment(self):
+        keep = {k: os.environ.get(k) for k in ("PALMPAY_SCANNER_MODE", "PALMPAY_MATCH_CUTOFF")}
+        try:
+            os.environ.pop("PALMPAY_SCANNER_MODE", None); os.environ.pop("PALMPAY_MATCH_CUTOFF", None)
+            self.assertEqual((core._default_scanner_mode(), core._default_match_cutoff()), ("demo", "0.90"))
+            os.environ["PALMPAY_SCANNER_MODE"] = "image"; os.environ["PALMPAY_MATCH_CUTOFF"] = "0.30"
+            self.assertEqual((core._default_scanner_mode(), core._default_match_cutoff()), ("image", "0.3"))
+            os.environ["PALMPAY_SCANNER_MODE"] = "banana"; os.environ["PALMPAY_MATCH_CUTOFF"] = "5"
+            self.assertEqual((core._default_scanner_mode(), core._default_match_cutoff()), ("demo", "0.90"))
+        finally:
+            for k, v in keep.items():
+                if v is None: os.environ.pop(k, None)
+                else: os.environ[k] = v
+
 if __name__ == "__main__":
     unittest.main()

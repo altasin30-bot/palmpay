@@ -90,6 +90,24 @@ def encrypt_template(vector):
 def decrypt_template(value):
     return json.loads(fernet.decrypt(value.encode()).decode())
 
+def _default_scanner_mode():
+    """First-start default. Set PALMPAY_SCANNER_MODE=image on the server to start in image mode."""
+    v = os.environ.get("PALMPAY_SCANNER_MODE", "demo")
+    return v if v in ("demo", "image", "real") else "demo"
+
+
+def _default_match_cutoff():
+    """First-start default. Set PALMPAY_MATCH_CUTOFF (0.1 to 1) on the server, for example 0.30."""
+    raw = os.environ.get("PALMPAY_MATCH_CUTOFF")
+    if raw is None:
+        return "0.90"
+    try:
+        v = float(raw)
+        return str(v) if 0.1 <= v <= 1 else "0.90"
+    except ValueError:
+        return "0.90"
+
+
 def init_db():
     """Create all tables and seed initial demo data (idempotent)."""
     conn = sqlite3.connect(DB_PATH)
@@ -246,7 +264,7 @@ def init_db():
     cur.execute("CREATE TRIGGER IF NOT EXISTS ledger_no_update BEFORE UPDATE ON ledger BEGIN SELECT RAISE(ABORT,'ledger is append-only'); END")
     cur.execute("CREATE TRIGGER IF NOT EXISTS ledger_no_delete BEFORE DELETE ON ledger BEGIN SELECT RAISE(ABORT,'ledger is append-only'); END")
     cur.execute("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
-    for k,v in [("session_epoch",secrets.token_hex(16)),("approval_threshold_p","100000"),("per_payment_limit_p","5000000"),("daily_limit_p","10000000"),("scanner_mode","demo"),("match_cutoff","0.90")]:
+    for k,v in [("session_epoch",secrets.token_hex(16)),("approval_threshold_p","100000"),("per_payment_limit_p","5000000"),("daily_limit_p","10000000"),("scanner_mode",_default_scanner_mode()),("match_cutoff",_default_match_cutoff())]:
         cur.execute("INSERT OR IGNORE INTO settings(name,value) VALUES (?,?)", (k,v))
     cur.execute("CREATE TABLE IF NOT EXISTS scan_events(id INTEGER PRIMARY KEY,customer_id INTEGER,merchant_id INTEGER,outcome TEXT NOT NULL,similarity REAL,created_at TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0)")
     if 'used' not in {r[1] for r in cur.execute('PRAGMA table_info(scan_events)')}: cur.execute('ALTER TABLE scan_events ADD COLUMN used INTEGER NOT NULL DEFAULT 0')
