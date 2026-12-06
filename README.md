@@ -164,7 +164,7 @@ With the Tongji ROI images, 10 images in a row belong to one palm (images 00001 
 
 - `PALMPAY_SCANNER_MODE`: `demo`, `image` or `real`. Used when the database is created.
 - `PALMPAY_MATCH_CUTOFF`: a number from 0.1 to 1, for example `0.30`. Used when the database is created.
-- `PALM_MODEL_URL`: "${PALM_MODEL_URL:-https://github.com/altasin30-bot/palmpay/releases/download/model-v1/palm_embed.onnx}"
+- `PALM_MODEL_URL`: ["${PALM_MODEL_URL:-https://github.com/altasin30-bot/palmpay/releases/download/model-v1/palm_embed.onnx}"](https://github.com/altasin30-bot/palmpay/releases/tag/model-v1)
 
 ### Limits
 
